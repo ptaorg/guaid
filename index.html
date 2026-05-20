@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PTA運営ハンドブック｜入退会の完全自由化編</title>
+  <meta name="description" content="PTAを学校の内部組織ではなく社会教育関係団体として整理し、任意加入、入会申込記録、学校徴収の見直し、個人情報保護、会計透明化を実務化するハンドブックとテンプレート集です。">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">PTA適正化推進委員会</a>
+    <nav class="nav" aria-label="ページ内メニュー">
+      <a href="#about">概要</a>
+      <a href="#downloads">ダウンロード</a>
+      <a href="#forms">Googleフォーム化</a>
+      <a href="#github">GitHubでの使い方</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">標準ひな形・会員台帳・フォーム連動テンプレート付き</p>
+      <h1>PTA運営ハンドブック<br>入退会の完全自由化編</h1>
+      <p class="lead">PTAを学校の内部組織ではなく、任意加入の社会教育関係団体として整理し、みなし加入、学校徴収、学校名簿流用に依存しない運営へ切り替えるための実務資料です。</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="assets/downloads/pta-handbook-v2.pdf">PDFを読む</a>
+        <a class="btn" href="assets/downloads/pta-template-pack.zip">一括ダウンロード</a>
+        <a class="btn ghost" href="#downloads">個別ファイルを見る</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section white" id="about">
+    <div class="wrap">
+      <h2>この資料でできること</h2>
+      <div class="grid">
+        <article class="card"><h3>任意加入を実務化</h3><p>入会申込記録のある人だけを会員として扱い、入会しない人に未加入届等を求めない設計にします。</p></article>
+        <article class="card"><h3>学校徴収から切り離す</h3><p>PTA会費を学校徴収金と混ぜず、PTA自身が会費・会員台帳・納入記録を管理する運用へ移行します。</p></article>
+        <article class="card"><h3>個人情報を最小限に</h3><p>児童氏名を原則取得せず、会員本人の情報を中心に管理し、目的・保存期間・削除方法を明確にします。</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="downloads">
+    <div class="wrap">
+      <h2>ダウンロード</h2>
+      <p>公開ページではPDF版を案内し、各PTAで編集する場合はWord版・Excel版・Apps Scriptを利用してください。</p>
+      <div class="downloads">
+        <a class="download" href="assets/downloads/pta-handbook-v2.pdf"><div><strong>ハンドブック PDF版</strong><span>閲覧・配布向け</span></div><em class="tag">PDF</em></a>
+        <a class="download" href="assets/downloads/pta-handbook-v2.docx"><div><strong>ハンドブック Word版</strong><span>各PTAで編集して使う原稿</span></div><em class="tag">DOCX</em></a>
+        <a class="download" href="assets/downloads/pta.xlsx"><div><strong>PTA会員台帳テンプレート</strong><span>入会・退会・会費管理・連絡用リスト</span></div><em class="tag">XLSX</em></a>
+        <a class="download" href="assets/downloads/pta.txt"><div><strong>Googleフォーム作成用コード</strong><span>Apps Scriptへ貼り付けて使用</span></div><em class="tag">GAS</em></a>
+        <a class="download" href="assets/downloads/pta-template-pack.zip"><div><strong>一括ダウンロード</strong><span>PDF・Word・台帳・GASコードをまとめたZIP</span></div><em class="tag">ZIP</em></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section white" id="forms">
+    <div class="wrap">
+      <h2>Googleフォーム化の使い方</h2>
+      <div class="steps">
+        <div class="step">Googleドライブに <strong>pta.xlsx</strong> をアップロードし、Googleスプレッドシートとして開きます。</div>
+        <div class="step">スプレッドシートの「拡張機能」から <strong>Apps Script</strong> を開きます。</div>
+        <div class="step"><strong>pta.txt</strong> の中身をすべて貼り付け、<strong>setupPtaForms()</strong> を実行します。</div>
+        <div class="step">作成された入会届フォーム・退会届フォームのURLが、シート内の「フォームURL」に表示されます。</div>
+      </div>
+      <p class="note">台帳本体は保護者に共有せず、保護者にはGoogleフォームの回答リンクだけを案内してください。入会しない方はフォーム送信不要とする設計です。</p>
+    </div>
+  </section>
+
+  <section class="section" id="github">
+    <div class="wrap">
+      <h2>GitHub Pagesで公開する場合</h2>
+      <div class="grid two">
+        <article class="card"><h3>新規リポジトリに置く</h3><p>このZIPを展開し、全ファイルをリポジトリのルートに配置します。GitHub Pagesを main ブランチのルートから公開してください。</p></article>
+        <article class="card"><h3>既存サイトに組み込む</h3><p>既存サイトがある場合は、<code>assets/downloads</code> 配下のファイルを配置し、この <code>index.html</code> のダウンロード部分を該当ページに移植してください。</p></article>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="site-footer"><div class="wrap">© PTA適正化推進委員会</div></footer>
+</body>
+</html>

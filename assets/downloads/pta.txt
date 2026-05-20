@@ -1,0 +1,374 @@
+/**
+ * PTA入会届・退会届 Googleフォーム作成補助コード
+ *
+ * 使い方:
+ * 1. Googleスプレッドシートを新規作成します。
+ * 2. 拡張機能 → Apps Script を開きます。
+ * 3. このコードを貼り付けます。
+ * 4. setupPtaForms() を実行します。
+ * 5. 作成された「入会届フォーム」「退会届フォーム」のURLを確認します。
+ *
+ * 設計方針:
+ * - 入会しない方はフォーム送信不要
+ * - 未加入届・辞退届・不同意届は作らない
+ * - 児童氏名は取得しない
+ * - 回答内容は「入会フォーム回答」「退会フォーム回答」に整理して記録
+ * - 台帳本体は保護者に共有しない
+ */
+
+function setupPtaForms() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  setupSheets_(ss);
+
+  const admissionForm = createAdmissionForm_(ss);
+  const withdrawalForm = createWithdrawalForm_(ss);
+
+  createSubmitTrigger_(ss);
+
+  const sheet = ss.getSheetByName('フォームURL');
+  sheet.clear();
+  sheet.getRange(1, 1, 1, 3).setValues([['種別', '編集URL', '回答URL']]);
+  sheet.getRange(2, 1, 2, 3).setValues([
+    ['入会届フォーム', admissionForm.getEditUrl(), admissionForm.getPublishedUrl()],
+    ['退会届フォーム', withdrawalForm.getEditUrl(), withdrawalForm.getPublishedUrl()]
+  ]);
+  sheet.autoResizeColumns(1, 3);
+}
+
+function setupSheets_(ss) {
+  const sheets = {
+    '入会フォーム回答': [
+      '受付日時',
+      '申込者氏名',
+      '電話',
+      'メール',
+      '関連学年',
+      '関連組',
+      '任意加入確認',
+      '自動加入なし確認',
+      '個人情報同意',
+      '入会申込み確認'
+    ],
+    '退会フォーム回答': [
+      '受付日時',
+      '氏名',
+      '電話',
+      'メール',
+      '関連学年',
+      '関連組',
+      '退会希望日',
+      '理由不要確認',
+      '退会届出確認'
+    ],
+    '会員基本台帳': [
+      '会員番号',
+      '入会申込日時',
+      '氏名',
+      '電話',
+      'メール',
+      '関連学年',
+      '関連組',
+      '状態',
+      '退会希望日',
+      '備考'
+    ],
+    '会費管理': [
+      '会員番号',
+      '氏名',
+      '年度',
+      '年会費',
+      '納入日',
+      '納入方法',
+      '納入額',
+      '確認',
+      '備考'
+    ],
+    '連絡用リスト': [
+      '会員番号',
+      '氏名',
+      '電話',
+      'メール',
+      '関連学年',
+      '関連組'
+    ],
+    '保存・廃棄記録': [
+      '日付',
+      '対象者または会員番号',
+      '対象情報',
+      '処理内容',
+      '担当者',
+      '備考'
+    ],
+    'フォームURL': ['種別', '編集URL', '回答URL']
+  };
+
+  Object.keys(sheets).forEach(name => {
+    let sheet = ss.getSheetByName(name);
+    if (!sheet) sheet = ss.insertSheet(name);
+    sheet.clear();
+    sheet.getRange(1, 1, 1, sheets[name].length).setValues([sheets[name]]);
+    sheet.setFrozenRows(1);
+    sheet.autoResizeColumns(1, sheets[name].length);
+  });
+}
+
+function createAdmissionForm_(ss) {
+  const form = FormApp.create('PTA入会届フォーム');
+  form.setDescription(
+    'このフォームは、PTAへの入会を希望する方のみ入力してください。\n\n' +
+    '入会を希望しない方は、入力・送信不要です。\n' +
+    '未加入届、辞退届、不同意届などの提出も必要ありません。\n\n' +
+    '本フォームでは、個人情報保護の観点から児童氏名は取得しません。'
+  );
+
+  form.addTextItem()
+    .setTitle('申込者氏名')
+    .setRequired(true);
+
+  form.addTextItem()
+    .setTitle('電話')
+    .setRequired(false);
+
+  form.addTextItem()
+    .setTitle('メール')
+    .setRequired(true);
+
+  form.addTextItem()
+    .setTitle('関連学年')
+    .setHelpText('必要な場合のみ任意で入力してください。例：1年')
+    .setRequired(false);
+
+  form.addTextItem()
+    .setTitle('関連組')
+    .setHelpText('必要な場合のみ任意で入力してください。例：2組')
+    .setRequired(false);
+
+  form.addCheckboxItem()
+    .setTitle('任意加入確認')
+    .setChoiceValues(['PTAへの入会は任意であることを確認しました。'])
+    .setRequired(true);
+
+  form.addCheckboxItem()
+    .setTitle('自動加入なし確認')
+    .setChoiceValues(['学校への入学や在籍によって、自動的にPTA会員になるものではないことを確認しました。'])
+    .setRequired(true);
+
+  form.addCheckboxItem()
+    .setTitle('個人情報同意')
+    .setChoiceValues(['記載した個人情報を、PTAの会員管理、会費管理、総会・活動・行事に関する連絡のために利用することに同意します。'])
+    .setRequired(true);
+
+  form.addCheckboxItem()
+    .setTitle('入会申込み確認')
+    .setChoiceValues(['上記内容を確認し、PTAへの入会を申し込みます。'])
+    .setRequired(true);
+
+  form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
+  return form;
+}
+
+function createWithdrawalForm_(ss) {
+  const form = FormApp.create('PTA退会届フォーム');
+  form.setDescription(
+    'このフォームは、PTAを退会する方が入力する退会届です。\n\n' +
+    '退会理由の記載は不要です。\n' +
+    '退会後、PTA会員としての会費案内、役割案内、活動参加依頼は行いません。'
+  );
+
+  form.addTextItem()
+    .setTitle('氏名')
+    .setRequired(true);
+
+  form.addTextItem()
+    .setTitle('電話')
+    .setRequired(false);
+
+  form.addTextItem()
+    .setTitle('メール')
+    .setRequired(true);
+
+  form.addTextItem()
+    .setTitle('関連学年')
+    .setHelpText('確認のため必要な場合のみ任意で入力してください。')
+    .setRequired(false);
+
+  form.addTextItem()
+    .setTitle('関連組')
+    .setHelpText('確認のため必要な場合のみ任意で入力してください。')
+    .setRequired(false);
+
+  form.addDateItem()
+    .setTitle('退会希望日')
+    .setHelpText('未入力の場合は、本フォーム送信日を退会日として扱います。')
+    .setRequired(false);
+
+  form.addCheckboxItem()
+    .setTitle('理由不要確認')
+    .setChoiceValues(['退会理由の記載は不要であることを確認しました。'])
+    .setRequired(true);
+
+  form.addCheckboxItem()
+    .setTitle('退会届出確認')
+    .setChoiceValues(['上記内容により、PTAを退会します。'])
+    .setRequired(true);
+
+  form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
+  return form;
+}
+
+function createSubmitTrigger_(ss) {
+  const existing = ScriptApp.getProjectTriggers();
+  existing.forEach(trigger => {
+    if (trigger.getHandlerFunction() === 'onPtaFormSubmit') {
+      ScriptApp.deleteTrigger(trigger);
+    }
+  });
+
+  ScriptApp.newTrigger('onPtaFormSubmit')
+    .forSpreadsheet(ss)
+    .onFormSubmit()
+    .create();
+}
+
+function onPtaFormSubmit(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const nv = e.namedValues || {};
+  const submittedAt = new Date();
+
+  if (nv['入会申込み確認']) {
+    const row = [
+      submittedAt,
+      first_(nv['申込者氏名']),
+      first_(nv['電話']),
+      first_(nv['メール']),
+      first_(nv['関連学年']),
+      first_(nv['関連組']),
+      first_(nv['任意加入確認']),
+      first_(nv['自動加入なし確認']),
+      first_(nv['個人情報同意']),
+      first_(nv['入会申込み確認'])
+    ];
+    ss.getSheetByName('入会フォーム回答').appendRow(row);
+    rebuildMemberRegister_();
+    return;
+  }
+
+  if (nv['退会届出確認']) {
+    const row = [
+      submittedAt,
+      first_(nv['氏名']),
+      first_(nv['電話']),
+      first_(nv['メール']),
+      first_(nv['関連学年']),
+      first_(nv['関連組']),
+      first_(nv['退会希望日']),
+      first_(nv['理由不要確認']),
+      first_(nv['退会届出確認'])
+    ];
+    ss.getSheetByName('退会フォーム回答').appendRow(row);
+    rebuildMemberRegister_();
+    return;
+  }
+}
+
+function rebuildMemberRegister_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const admissionSheet = ss.getSheetByName('入会フォーム回答');
+  const withdrawalSheet = ss.getSheetByName('退会フォーム回答');
+  const registerSheet = ss.getSheetByName('会員基本台帳');
+  const contactSheet = ss.getSheetByName('連絡用リスト');
+
+  const admission = admissionSheet.getDataRange().getValues();
+  const withdrawal = withdrawalSheet.getDataRange().getValues();
+
+  const withdrawalMap = {};
+  for (let i = 1; i < withdrawal.length; i++) {
+    const name = withdrawal[i][1];
+    const email = withdrawal[i][3];
+    const date = withdrawal[i][6] || withdrawal[i][0];
+    if (name && email) {
+      withdrawalMap[normalizeKey_(name, email)] = date;
+    }
+  }
+
+  const registerRows = [];
+  const contactRows = [];
+
+  for (let i = 1; i < admission.length; i++) {
+    const timestamp = admission[i][0];
+    const name = admission[i][1];
+    const phone = admission[i][2];
+    const email = admission[i][3];
+    const grade = admission[i][4];
+    const klass = admission[i][5];
+
+    if (!timestamp || !name || !email) continue;
+
+    const memberNo = makeMemberNo_(timestamp, i);
+    const key = normalizeKey_(name, email);
+    const withdrawalDate = withdrawalMap[key] || '';
+    const status = withdrawalDate ? '退会' : '在会';
+
+    registerRows.push([
+      memberNo,
+      timestamp,
+      name,
+      phone,
+      email,
+      grade,
+      klass,
+      status,
+      withdrawalDate,
+      ''
+    ]);
+
+    if (status === '在会') {
+      contactRows.push([
+        memberNo,
+        name,
+        phone,
+        email,
+        grade,
+        klass
+      ]);
+    }
+  }
+
+  clearBelowHeader_(registerSheet);
+  clearBelowHeader_(contactSheet);
+
+  if (registerRows.length > 0) {
+    registerSheet.getRange(2, 1, registerRows.length, registerRows[0].length).setValues(registerRows);
+  }
+
+  if (contactRows.length > 0) {
+    contactSheet.getRange(2, 1, contactRows.length, contactRows[0].length).setValues(contactRows);
+  }
+
+  registerSheet.autoResizeColumns(1, 10);
+  contactSheet.autoResizeColumns(1, 6);
+}
+
+function clearBelowHeader_(sheet) {
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow > 1) {
+    sheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
+  }
+}
+
+function makeMemberNo_(timestamp, index) {
+  const date = new Date(timestamp);
+  const y = date.getFullYear();
+  return String(y) + '-' + Utilities.formatString('%04d', index);
+}
+
+function normalizeKey_(name, email) {
+  return String(name || '').replace(/\s+/g, '') + '|' + String(email || '').trim().toLowerCase();
+}
+
+function first_(value) {
+  if (Array.isArray(value)) return value[0] || '';
+  return value || '';
+}
